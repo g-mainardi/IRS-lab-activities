@@ -28,7 +28,7 @@
         <differential_steering implementation="default" noise_level="0.0" />
         <footbot_light implementation="rot_z_only" show_rays="false" noise_level="0.05" />
       </sensors>
-      <params script="photo_taxis.lua" />
+      <params script="lab_activity_1/photo_taxis.lua" />
     </lua_controller>
  
   </controllers>

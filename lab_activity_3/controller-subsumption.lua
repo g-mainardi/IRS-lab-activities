@@ -1,8 +1,8 @@
 -- test-subs.lua
-dofile("collision_avoidance_utils.lua")
-dofile("photo_taxis_utils.lua")
-dofile("random_walk_utils.lua")
-dofile("velocities.lua")
+dofile("common_modules/collision_avoidance_utils.lua")
+dofile("common_modules/photo_taxis_utils.lua")
+dofile("common_modules/random_walk_utils.lua")
+dofile("common_modules/velocities.lua")
 
 MOVE_STEPS = 15
 MAX_VELOCITY = 15

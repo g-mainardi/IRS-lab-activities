@@ -1,4 +1,4 @@
-dofile("common.lua")
+dofile("common_modules/common.lua")
 
 -- 1 = 10cm, 0.1 = 1cm, 0.01 = 1mm
 -- Each sensor has a range of 10cm and returns a reading composed of an angle in radians and a value in the range [0,1]. The angle corresponds to where the sensor is located in the body with respect to the front of the robot, which is the local x axis. Regarding the value, 0 corresponds to no object being detected by a sensor, while values > 0 mean that an object has been detected. The value increases as the robot gets closer to the object.

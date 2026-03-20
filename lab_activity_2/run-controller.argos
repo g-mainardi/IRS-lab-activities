@@ -17,7 +17,7 @@
   <!-- *************** -->
 <controllers>
 
-  <lua_controller id="lua1" target="fb1">
+  <lua_controller id="lua" target="fb1">
     <actuators>
       <differential_steering implementation="default" noise_level="0.02"/>
       <leds implementation="default" medium="leds" />
@@ -28,7 +28,7 @@
       <positioning implementation="default" noise_level="0.0" />
       <differential_steering implementation="default" noise_level="0"/>
     </sensors>
-    <params script="mycontroller.lua" />
+    <params script="lab_activity_2/mycontroller.lua" />
   </lua_controller>
     
 </controllers>
