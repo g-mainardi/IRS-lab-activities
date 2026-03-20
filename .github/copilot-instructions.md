@@ -11,6 +11,7 @@
 
 ## Architecture
 - Activity-specific controllers live under lab_activity_*/ and are selected by their matching .argos config.
+- In each .argos file, set <params script="..."> to a workspace-root-relative path (e.g., lab_activity_2/mycontroller.lua) so runs from /root/Desktop/lab_activities work consistently.
 - Shared reusable behavior modules live in common modules/ and are imported with dofile from controllers.
 - Keep behavior layers separated:
   - Utility modules define primitive sensing/action helpers.
@@ -20,16 +21,23 @@
 ## Build and Test
 - There is no automated test suite in this workspace.
 - ARGoS reference documentation (including Lua notes): https://argos-sim.info/plow2015/
-- Validate behavior through ARGoS simulation runs:
-  - argos3 -c hellorobot.argos
-  - argos3 -c lab_activity_1/photo_taxis.argos
-  - argos3 -c lab_activity_2/run-controller.argos
-  - argos3 -c lab_activity_3/test-subs.argos
-- Preferred on Windows: launch ARGoS inside the running container from host terminal with docker exec (instead of relying on GUI interaction):
-  - docker exec -it IRS_container bash -lc "cd /root/Desktop/lab_activities && argos3 -c hellorobot.argos"
-  - docker exec -it IRS_container bash -lc "cd /root/Desktop/lab_activities && argos3 -c lab_activity_1/photo_taxis.argos"
-  - docker exec -it IRS_container bash -lc "cd /root/Desktop/lab_activities && argos3 -c lab_activity_2/run-controller.argos"
-  - docker exec -it IRS_container bash -lc "cd /root/Desktop/lab_activities && argos3 -c lab_activity_3/test-subs.argos"
+- Validate behavior through ARGoS simulation runs (headless from host terminal):
+  - argos3 -c hellorobot.argos -z
+  - argos3 -c lab_activity_1/photo_taxis.argos -z
+  - argos3 -c lab_activity_2/run-controller.argos -z
+  - argos3 -c lab_activity_3/test-subs.argos -z
+- Preferred on Windows: launch ARGoS inside the running container from host terminal with docker exec and -z (instead of relying on GUI interaction):
+  - docker exec IRS_container bash -lc "cd /root/Desktop/lab_activities && argos3 -c hellorobot.argos -z"
+  - docker exec IRS_container bash -lc "cd /root/Desktop/lab_activities && argos3 -c lab_activity_1/photo_taxis.argos -z"
+  - docker exec IRS_container bash -lc "cd /root/Desktop/lab_activities && argos3 -c lab_activity_2/run-controller.argos -z"
+  - docker exec IRS_container bash -lc "cd /root/Desktop/lab_activities && argos3 -c lab_activity_3/test-subs.argos -z"
+- For quick non-blocking startup checks (because most experiments use length="0"), run with a timeout and inspect startup logs:
+  - docker exec IRS_container bash -lc "cd /root/Desktop/lab_activities && timeout 5s argos3 -c hellorobot.argos -z"
+  - docker exec IRS_container bash -lc "cd /root/Desktop/lab_activities && timeout 5s argos3 -c lab_activity_1/photo_taxis.argos -z"
+  - docker exec IRS_container bash -lc "cd /root/Desktop/lab_activities && timeout 5s argos3 -c lab_activity_2/run-controller.argos -z"
+  - docker exec IRS_container bash -lc "cd /root/Desktop/lab_activities && timeout 5s argos3 -c lab_activity_3/test-subs.argos -z"
+  - `timeout` exit code 124 means the simulation stayed healthy until timeout; treat this as PASS if no `[FATAL]` appears.
+- For GUI visualization, run without -z from a container session that has a display (e.g., VNC/desktop inside container).
 - For changes to shared modules in common modules/, rerun all implemented activity simulations (1-3).
 - On Windows, run ARGoS through Docker instead of local installation. Typical container launch command:
   - docker run -it --name IRS_container -p 6080:80 -p 5900:5900 -v /dev/shm:/dev/shm -v "${PWD}:/root/Desktop/lab_activities" tjferrara/argos3:latest
@@ -46,6 +54,7 @@
 
 ## Pitfalls
 - dofile path resolution is relative to ARGoS execution context. Keep module loading compatible with running from workspace root.
+- A plain script filename in <params script="..."> may fail when running from workspace root; prefer workspace-root-relative paths.
 - Shared globals can be overwritten across dofile-loaded modules; avoid accidental constant redefinition.
 - Sensor IDs and ranges are easy to misuse; preserve the project’s front/left/right index assumptions in helper functions.
 - If simulation commands fail on host Windows, verify the container is running, the bind mount points to the workspace, and commands are being executed from inside the container environment.
