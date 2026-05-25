@@ -25,3 +25,12 @@ desktop.ini
 *.swp
 *.swo
 *~
+
+# Lab activity 5 generated artifacts (do not version)
+lab_activity_5/evorobot/generated/intensive/
+lab_activity_5/evorobot/generated/ga/
+lab_activity_5/evorobot/best_genome.txt
+lab_activity_5/evorobot/best_genomes.json
+lab_activity_5/evorobot/best_genome_test.lua
+lab_activity_5/evorobot/best_genome_test.txt
+lab_activity_5/evorobot/best_genomes_test.json
