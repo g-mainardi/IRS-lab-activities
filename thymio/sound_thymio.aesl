@@ -1,0 +1,158 @@
+# Variables
+var base_speed = 100      # Movement speed
+var threshold = 1500      # Horizontal obstacle threshold
+var ground_threshold = 250 # Tile border detection (black)
+
+# State Machine
+var state = 1             # 0=STOPPED, 1=ROAMING, 2=REVERSING, 3=TURNING
+var tap_cooldown = 0      # Debounce for tap event
+
+# --- THE ULTIMATE MUSIC SEQUENCER (5 SONGS) ---
+# Total 60 notes (Exactly 12 notes per song for standardization)
+# Song 1: Jaws (Offset 0) -> Unused by Tap currently
+# Song 2: Imperial (Offset 12) -> Unused by Tap currently
+# Song 3: Tell (Offset 24) -> Tap ON & Roaming Forward
+# Song 4: Beat It (Offset 36) -> Ground Reverse
+# Song 5: Godfather (Offset 48) -> Tap OFF & Obstacle Reverse
+
+var s_freq[60] = [
+	165, 175, 165, 175, 165, 175, 165, 175, 165, 175, 165, 175, # Jaws
+	392, 392, 392, 311, 466, 392, 311, 466, 392, 587, 587, 587, # Imperial March
+	330, 330, 330, 330, 392, 523, 330, 330, 330, 330, 392, 523, # William Tell
+	392, 494, 659, 587, 494, 392, 587, 659, 494, 392, 494, 659, # Beat It
+	392, 523, 622, 587, 523, 622, 523, 587, 523, 392, 415, 392  # Godfather (Corrected)
+]
+var s_time[60] = [
+	30, 30, 25, 25, 20, 20, 15, 15, 10, 10, 10, 10, # Jaws
+	30, 30, 30, 20, 10, 30, 20, 10, 60, 30, 30, 30, # Imperial
+	10, 10, 20, 10, 10, 30, 10, 10, 20, 10, 10, 30, # Tell
+	15, 15, 20, 15, 15, 20, 15, 20, 15, 15, 15, 20, # Beat It
+	20, 20, 20, 20, 20, 20, 20, 20, 20, 30, 20, 50  # Godfather
+]
+var s_wait[60] = [
+	1000, 1000, 800, 800, 600, 600, 400, 400, 200, 200, 100, 100, # Jaws
+	500, 500, 500, 350, 150, 500, 350, 150, 1000, 500, 500, 500,  # Imperial
+	150, 150, 300, 150, 150, 400, 150, 150, 300, 150, 150, 400,   # Tell
+	200, 200, 250, 200, 200, 300, 200, 300, 200, 200, 200, 250,   # Beat It
+	300, 300, 300, 300, 300, 300, 300, 300, 300, 450, 300, 700    # Godfather
+]
+
+var current_song = 0      # Active song ID
+var note_idx = 0          # Note counter
+var current_offset = 0    # Array start pos
+var current_length = 12   # Standardized to exactly 12 notes
+
+# Proximity event (10Hz clock)
+onevent prox
+	if tap_cooldown > 0 then
+		tap_cooldown = tap_cooldown - 1
+	end
+
+	if state == 0 then
+		motor.left.target = 0
+		motor.right.target = 0
+		call leds.top(0, 0, 255) # Blue
+		return
+	end
+
+	# 1. Ground border -> Reversing -> Play Beat It! (Only if not already playing)
+	if prox.ground.delta[0] < ground_threshold or prox.ground.delta[1] < ground_threshold then
+		if current_song != 4 then
+			current_song = 4
+			current_offset = 36 # Start of Beat It (offset 36)
+			note_idx = 0
+			timer.period[0] = 1 # Start Beat It
+		end
+		
+		state = 2
+		timer.period[1] = 800
+		return
+	end
+
+	if state == 2 then
+		motor.left.target = -base_speed
+		motor.right.target = -base_speed
+		call leds.top(255, 0, 0)
+		return
+	end
+
+	if state == 3 then
+		motor.left.target = base_speed
+		motor.right.target = -base_speed
+		call leds.top(255, 128, 0)
+		return
+	end
+
+	# 2. Front/Side Obstacle -> Reversing -> Play Godfather!
+	if prox.horizontal[2] > threshold or prox.horizontal[0] > threshold or prox.horizontal[1] > threshold or prox.horizontal[3] > threshold or prox.horizontal[4] > threshold then
+		if state == 1 and current_song != 5 then
+			current_song = 5
+			current_offset = 48 # Start of Godfather (offset 48)
+			note_idx = 0
+			timer.period[0] = 1 # Start Godfather
+		end
+		
+		state = 2
+		timer.period[1] = 800
+		return
+	end
+	
+	# Clear path
+	motor.left.target = base_speed
+	motor.right.target = base_speed
+	call leds.top(0, 255, 0) # Green
+
+
+# Movement Timer
+onevent timer1
+	if state == 2 then
+		state = 3
+		timer.period[1] = 600 
+	elseif state == 3 then
+		state = 1
+		timer.period[1] = 0 
+	end
+
+# Music Sequencer Timer (Decoupled from movement)
+onevent timer0
+	if current_song > 0 then
+		if note_idx < current_length then 
+			call sound.freq(s_freq[current_offset + note_idx], s_time[current_offset + note_idx])
+			timer.period[0] = s_wait[current_offset + note_idx]
+			note_idx = note_idx + 1
+		else
+			# Song naturally finished
+			current_song = 0 
+			timer.period[0] = 0 
+			
+			# If robot is roaming, fallback to William Tell
+			if state == 1 then
+				current_song = 3
+				current_offset = 24 # Start of Tell (offset 24)
+				note_idx = 0
+				timer.period[0] = 1
+			end
+		end
+	end
+
+# Standard Tap Event
+onevent tap
+	if tap_cooldown == 0 then
+		tap_cooldown = 10 
+		
+		if state > 0 then
+			# Stop Robot -> Play Godfather
+			state = 0
+			current_song = 5
+			current_offset = 48
+			note_idx = 0
+			timer.period[0] = 1 
+		else
+			# Start Robot -> Play William Tell
+			state = 1
+			current_song = 3 
+			current_offset = 24
+			note_idx = 0
+			timer.period[0] = 1 
+		end
+	end

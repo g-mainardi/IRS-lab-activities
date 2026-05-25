@@ -1,0 +1,130 @@
+<!DOCTYPE aesl-source>
+<network>
+
+
+<!--list of global events-->
+
+
+<!--node Dispositivo seriale USB-->
+<node nodeId="{4f9b450f-8572-48af-90ed-09b3b4fc64f4}" name="Dispositivo seriale USB"><![CDATA[
+# Variables
+var base_speed = 100      # User requested speed
+var threshold = 1500      # Obstacle detection threshold for horizontal sensors
+var ground_threshold = 250 # Threshold for black line detection (adjust based on lighting)
+
+# State Machine variables
+var state = 0             # 0=STOPPED, 1=ROAMING, 2=REVERSING, 3=TURNING
+var tap_cooldown = 0      # Debounce flag for the accelerometer
+
+# Proximity event (10Hz)
+onevent prox
+	if state == 0 then
+		# Stopped
+		motor.left.target = 0
+		motor.right.target = 0
+		call leds.top(0, 0, 255) # Blue
+		return
+	end
+
+	if state == 2 then
+		# REVERSING STATE
+		# Safety check: are we hitting something backwards while reversing?
+		if prox.horizontal[5] > threshold or prox.horizontal[6] > threshold then
+			state = 3 # Turn immediately to avoid rear collision
+			timer.period[1] = 500
+		else
+			motor.left.target = -base_speed
+			motor.right.target = -base_speed
+			call leds.top(255, 0, 0) # Red = Reversing
+		end
+		return
+	end
+
+	if state == 3 then
+		# TURNING STATE (after reversing)
+		motor.left.target = base_speed
+		motor.right.target = -base_speed
+		call leds.top(255, 128, 0) # Orange = Turning
+		return
+	end
+
+	# ROAMING STATE (state == 1)
+	
+	# 0. Ground check: Are we hitting a black border?
+	# White surface reflects IR (high value), Black absorbs it (low value)
+	if prox.ground.delta[0] < ground_threshold or prox.ground.delta[1] < ground_threshold then
+		state = 2             # Switch to REVERSING state to escape the border
+		timer.period[1] = 800 # Reverse for 800ms
+		return
+	end
+	
+	# 1. Frontal crash imminent (middle sensor is very high)
+	if prox.horizontal[2] > threshold then
+		state = 2             # Switch to REVERSING state
+		timer.period[1] = 800 # Reverse for 800ms
+		return
+	end
+	
+	# 2. Left obstacles detected
+	if prox.horizontal[0] > threshold or prox.horizontal[1] > threshold then
+		# Turn right
+		motor.left.target = base_speed
+		motor.right.target = 0
+		call leds.top(0, 255, 0)
+		return
+	end
+	
+	# 3. Right obstacles detected
+	if prox.horizontal[3] > threshold or prox.horizontal[4] > threshold then
+		# Turn left
+		motor.left.target = 0
+		motor.right.target = base_speed
+		call leds.top(0, 255, 0)
+		return
+	end
+	
+	# 4. Clear path
+	motor.left.target = base_speed
+	motor.right.target = base_speed
+	call leds.top(0, 255, 0) # Green = Forward
+
+
+# State Machine Timer (Controls reverse and turn durations)
+onevent timer1
+	if state == 2 then
+		# Finished reversing, now turn to escape the trap
+		state = 3
+		timer.period[1] = 600 # Turn for 600ms
+	elseif state == 3 then
+		# Finished turning, resume roaming
+		state = 1
+		timer.period[1] = 0 # Stop timer
+	end
+
+
+# Tap event: Toggle state with Debounce
+onevent tap
+	# Prevent double-triggers or physical vibration triggers
+	if tap_cooldown == 0 then
+		tap_cooldown = 1
+		timer.period[0] = 1000 # Lock tap sensor for 1 second (1000ms)
+		
+		if state > 0 then
+			state = 0
+			call sound.system(6) # Stop sound (Scary sound as requested)
+		else
+			state = 1
+			call sound.system(5) # Start sound (Scary sound as requested)
+		end
+	end
+
+
+# Cooldown timer for Tap
+onevent timer0
+	tap_cooldown = 0
+	timer.period[0] = 0 # Stop the cooldown timer	
+
+]]></node>
+
+
+</network>

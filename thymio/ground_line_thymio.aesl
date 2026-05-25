@@ -1,0 +1,100 @@
+# Variables
+var fast_speed = 600       # Speed for perfect straight line
+var base_speed = 450       # Speed for standard maneuvers
+var turn_speed_soft = 80   
+var turn_speed_hard = -50  
+var black_threshold = 400  # Increased from 250 to catch 'deep black' more easily
+var gray_threshold = 600   
+
+var last_dir = 0           # Memory: 1 = left, -1 = right, 0 = straight
+var btn_prev = 0           # Memory for button state
+
+# State Machine variables
+var state = 1              # 0=STOPPED, 1=FOLLOWING
+
+# --- SUBROUTINES ---
+
+sub stop_robot
+	motor.left.target = 0
+	motor.right.target = 0
+	call leds.top(0, 0, 255) # Blue
+
+sub recover_line
+	# If we lost the line, how do we behave based on last known direction?
+	if last_dir == 1 then
+		motor.left.target = -base_speed   # Tank turn left
+		motor.right.target = base_speed
+	elseif last_dir == -1 then
+		motor.left.target = base_speed
+		motor.right.target = -base_speed  # Tank turn right
+	else
+		# last_dir == 0. We were going straight and lost it. 
+		# This usually means a gap in the line, so we keep going straight.
+		motor.left.target = base_speed
+		motor.right.target = base_speed
+	end
+	call leds.top(255, 0, 0) # Red = Lost, searching
+
+sub follow_line
+	if prox.ground.delta[0] < gray_threshold and prox.ground.delta[1] < gray_threshold then
+		# Both sensors see the line (black or gray)
+		last_dir = 0
+		if prox.ground.delta[0] < black_threshold and prox.ground.delta[1] < black_threshold then
+			motor.left.target = fast_speed
+			motor.right.target = fast_speed
+		else
+			motor.left.target = base_speed
+			motor.right.target = base_speed
+		end
+		call leds.top(0, 255, 0) # Green = Forward
+	elseif prox.ground.delta[0] < gray_threshold then
+		# Left sensor sees the line
+		last_dir = 1
+		if prox.ground.delta[0] < black_threshold then
+			motor.left.target = turn_speed_hard
+			motor.right.target = base_speed
+			call leds.top(255, 128, 0) # Orange
+		else
+			motor.left.target = turn_speed_soft
+			motor.right.target = base_speed
+			call leds.top(255, 255, 0) # Yellow
+		end
+	elseif prox.ground.delta[1] < gray_threshold then
+		# Right sensor sees the line
+		last_dir = -1
+		if prox.ground.delta[1] < black_threshold then
+			motor.left.target = base_speed
+			motor.right.target = turn_speed_hard
+			call leds.top(255, 128, 0) # Orange
+		else
+			motor.left.target = base_speed
+			motor.right.target = turn_speed_soft
+			call leds.top(255, 255, 0) # Yellow
+		end
+	else
+		# Both sensors on white
+		callsub recover_line
+	end
+
+# --- EVENTS ---
+
+# Proximity event 
+onevent prox
+	if state == 0 then
+		callsub stop_robot
+	else
+		callsub follow_line
+	end
+
+# Button event: Toggle state using center button (Replaces tap event)
+onevent buttons
+	if button.center == 1 and btn_prev == 0 then
+		if state > 0 then
+			state = 0
+			call sound.system(6) 
+		else
+			state = 1
+			call sound.system(5) 
+		end
+	end
+	btn_prev = button.center
