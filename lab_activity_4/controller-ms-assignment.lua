@@ -163,6 +163,8 @@ function init()
     left_v = 0
     right_v = 0
     n_steps = 0
+    first_reach_step = -1
+    collision_ticks = 0
     robot.leds.set_all_colors("black")
 end
 
@@ -171,6 +173,13 @@ function step()
 
     local max_light = get_max_light()
     local max_prox = get_max_proximity()
+
+    if first_reach_step == -1 and (is_on_black_spot() or max_light.value >= LIGHT_REACHED_THRESHOLD) then
+        first_reach_step = n_steps
+    end
+    if max_prox >= 0.99 then
+        collision_ticks = collision_ticks + 1
+    end
 
     if is_on_black_spot() or max_light.value >= LIGHT_REACHED_THRESHOLD then
         left_v = 0
@@ -200,4 +209,7 @@ function reset()
 end
 
 function destroy()
+    local final_dist = math.sqrt((robot.positioning.position.x - 2.0)^2 + robot.positioning.position.y^2)
+    log(string.format("[PERF_METRIC] Reached: %s, ReachStep: %d, FinalDistance: %.4f, CollisionTicks: %d", 
+        tostring(first_reach_step ~= -1), first_reach_step, final_dist, collision_ticks))
 end

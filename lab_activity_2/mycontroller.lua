@@ -15,11 +15,21 @@ function init()
     seekLight()
     robot.wheels.set_velocity(left_v, right_v)
     n_steps = 0
+    first_reach_step = -1
+    collision_ticks = 0
     robot.leds.set_all_colors("black")
 end
 
 function step()
     n_steps = n_steps + 1
+
+    local current_dist = math.sqrt((robot.positioning.position.x - 1.5)^2 + robot.positioning.position.y^2)
+    if first_reach_step == -1 and current_dist <= 0.25 then
+        first_reach_step = n_steps
+    end
+    if getMaxProxValue() >= 0.99 then
+        collision_ticks = collision_ticks + 1
+    end
 
     local collision = avoidObstacles()    
 
@@ -47,5 +57,7 @@ function reset()
 end
 
 function destroy()
-   -- Clean up your mess if necessary
+    local final_dist = math.sqrt((robot.positioning.position.x - 1.5)^2 + robot.positioning.position.y^2)
+    log(string.format("[PERF_METRIC] Reached: %s, ReachStep: %d, FinalDistance: %.4f, CollisionTicks: %d", 
+        tostring(first_reach_step ~= -1), first_reach_step, final_dist, collision_ticks))
 end

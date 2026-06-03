@@ -51,16 +51,31 @@ GENOME = load_genome_from_file_or_module() or GENOME_FALLBACK
 MAX_VELOCITY = 15
 
 
+function getMaxProxValue()
+    local max_prox_value = 0
+    for i = 1, #robot.proximity do
+        local v = robot.proximity[i].value
+        if v > max_prox_value then
+            max_prox_value = v
+        end
+    end
+    return max_prox_value
+end
+
 function init()
 	genome = {}
 	for num in GENOME:gmatch("[^,]+") do
 			table.insert(genome,tonumber(num))
 	end
 	net = nn.createNetwork(24,2,genome)
+	n_steps = 0
+	first_reach_step = -1
+	collision_ticks = 0
 end
 
 
 function step()
+	n_steps = n_steps + 1
 	local input = {}
 	for i=1,#robot.light do
 		input[i] = robot.light[i].value
@@ -69,6 +84,16 @@ function step()
 	left_v = output[1] * MAX_VELOCITY
 	right_v = output[2] * MAX_VELOCITY
 	robot.wheels.set_velocity(left_v,right_v)
+
+	local x = robot.positioning.position.x
+	local y = robot.positioning.position.y
+	local current_dist = math.sqrt((x - 2.0)^2 + y^2)
+	if first_reach_step == -1 and current_dist <= 0.25 then
+		first_reach_step = n_steps
+	end
+	if getMaxProxValue() >= 0.99 then
+		collision_ticks = collision_ticks + 1
+	end
 end
 
 
@@ -76,10 +101,12 @@ end
 function destroy()
   -- Output the Euclidean distance from the light
   -- DEPENDENCE: argos file
-  x = robot.positioning.position.x
-  y = robot.positioning.position.y
-  d = math.sqrt((x-2)^2 + y^2)
-  dmax = 6 -- sqrt(3^2+5^2)
-  fitness = (dmax-d)/dmax
+  local x = robot.positioning.position.x
+  local y = robot.positioning.position.y
+  local d = math.sqrt((x-2)^2 + y^2)
+  local dmax = 6 -- sqrt(3^2+5^2)
+  local fitness = (dmax-d)/dmax
   print(string.format("FITNESS:%.6f", fitness))
+  log(string.format("[PERF_METRIC] Reached: %s, ReachStep: %d, FinalDistance: %.4f, CollisionTicks: %d", 
+      tostring(first_reach_step ~= -1), first_reach_step, d, collision_ticks))
 end

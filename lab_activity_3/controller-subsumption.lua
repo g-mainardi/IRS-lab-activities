@@ -1,11 +1,11 @@
 -- test-subs.lua
+MOVE_STEPS = 15
+MAX_VELOCITY = 15
+
 dofile("common_modules/collision_avoidance_utils.lua")
 dofile("common_modules/photo_taxis_utils.lua")
 dofile("common_modules/random_walk_utils.lua")
 dofile("common_modules/velocities.lua")
-
-MOVE_STEPS = 15
-MAX_VELOCITY = 15
 
 PROXIMITY_THRESHOLD = 0.8
 COLLISION_THRESHOLD = 1
@@ -34,6 +34,7 @@ function L1_Phototaxis(v)
         else
             return RIGHT_FAST
         end
+    end
     -- log("No light detected. Value: " .. max_light.value)
     return v
 end
@@ -84,11 +85,21 @@ function init()
     seekLight()
     robot.wheels.set_velocity(left_v, right_v)
     n_steps = 0
+    first_reach_step = -1
+    collision_ticks = 0
     robot.leds.set_all_colors("black")
 end
 
 function step()
     n_steps = n_steps + 1
+
+    if first_reach_step == -1 and isOnSpot() then
+        first_reach_step = n_steps
+    end
+    if getMaxProxValue() >= 0.99 then
+        collision_ticks = collision_ticks + 1
+    end
+
     -- local v = {left=robot.wheels.velocity_left, right=robot.wheels.velocity_right}
     if n_steps % MOVE_STEPS == 0 then
     -- Calculate the final speed by nesting function calls (Priority relay)
@@ -108,5 +119,7 @@ function reset()
 end
 
 function destroy()
-   -- Clean up your mess if necessary
+    local final_dist = math.sqrt((robot.positioning.position.x - 2.0)^2 + robot.positioning.position.y^2)
+    log(string.format("[PERF_METRIC] Reached: %s, ReachStep: %d, FinalDistance: %.4f, CollisionTicks: %d", 
+        tostring(first_reach_step ~= -1), first_reach_step, final_dist, collision_ticks))
 end
