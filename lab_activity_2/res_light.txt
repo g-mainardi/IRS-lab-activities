@@ -1,0 +1,2 @@
+[1;32m[PERF_METRIC] Reached: false, ReachStep: -1, FinalDistance: 4.3238, CollisionTicks: 0[0m
+[1;32m[PERF_METRIC] Reached: true, ReachStep: 2467, FinalDistance: 0.1212, CollisionTicks: 318[0m

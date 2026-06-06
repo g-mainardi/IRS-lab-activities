@@ -1,0 +1,7 @@
+[1;32m[PERF_METRIC] Reached: false, ReachStep: -1, FinalDistance: 4.3652, CollisionTicks: 0[0m
+[1;32m[PERF_METRIC] Reached: false, ReachStep: -1, FinalDistance: 4.7587, CollisionTicks: 0[0m
+[1;32m[PERF_METRIC] Reached: true, ReachStep: 4695, FinalDistance: 0.3610, CollisionTicks: 2482[0m
+[1;32m[PERF_METRIC] Reached: false, ReachStep: -1, FinalDistance: 1.9025, CollisionTicks: 1677[0m
+[1;32m[PERF_METRIC] Reached: false, ReachStep: -1, FinalDistance: 3.2726, CollisionTicks: 1085[0m
+[1;32m[PERF_METRIC] Reached: true, ReachStep: 2359, FinalDistance: 0.2046, CollisionTicks: 3249[0m
+[1;32m[PERF_METRIC] Reached: true, ReachStep: 1333, FinalDistance: 0.1941, CollisionTicks: 3169[0m
