@@ -1,0 +1,18 @@
+--- lab_activity_4/test_no_noise.argos ---
+[PERF_METRIC] Reached: true, ReachStep: 3470, FinalDistance: 0.3556, CollisionTicks: 8[0m
+--- lab_activity_4/test_noise.argos ---
+[PERF_METRIC] Reached: false, ReachStep: -1, FinalDistance: 5.0809, CollisionTicks: 0[0m
+[PERF_METRIC] Reached: true, ReachStep: 8914, FinalDistance: 0.3519, CollisionTicks: 34[0m
+--- lab_activity_4/test_multi.argos ---
+[PERF_METRIC] Reached: false, ReachStep: -1, FinalDistance: 4.8945, CollisionTicks: 0[0m
+[PERF_METRIC] Reached: false, ReachStep: -1, FinalDistance: 5.1205, CollisionTicks: 0[0m
+[PERF_METRIC] Reached: true, ReachStep: 2858, FinalDistance: 0.3241, CollisionTicks: 15141[0m
+[PERF_METRIC] Reached: true, ReachStep: 1235, FinalDistance: 0.2565, CollisionTicks: 15777[0m
+[PERF_METRIC] Reached: false, ReachStep: -1, FinalDistance: 0.4989, CollisionTicks: 1942[0m
+[PERF_METRIC] Reached: true, ReachStep: 3238, FinalDistance: 0.3864, CollisionTicks: 16638[0m
+[PERF_METRIC] Reached: true, ReachStep: 3980, FinalDistance: 0.4049, CollisionTicks: 15327[0m
+[PERF_METRIC] Reached: true, ReachStep: 2282, FinalDistance: 0.3233, CollisionTicks: 15213[0m
+[PERF_METRIC] Reached: true, ReachStep: 3827, FinalDistance: 0.3587, CollisionTicks: 401[0m
+[PERF_METRIC] Reached: true, ReachStep: 1725, FinalDistance: 0.3497, CollisionTicks: 15472[0m
+[PERF_METRIC] Reached: true, ReachStep: 2101, FinalDistance: 0.3356, CollisionTicks: 16458[0m
+[PERF_METRIC] Reached: true, ReachStep: 11047, FinalDistance: 0.3351, CollisionTicks: 768[0m

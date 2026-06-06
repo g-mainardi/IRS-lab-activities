@@ -29,7 +29,7 @@
         <differential_steering implementation="default" noise_level="0.0"/>
 				<positioning implementation="default" noise_level="0.0" />
       </sensors>
-     <params script="lab_activity_4/controller-ms.lua" />
+     <params script="lab_activity_4/controller-ms-assignment.lua" />
    </lua_controller>
 
     
