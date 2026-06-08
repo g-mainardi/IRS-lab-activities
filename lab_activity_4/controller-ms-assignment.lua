@@ -1,4 +1,6 @@
 local vector = require("vector")
+dofile("photo_taxis_utils.lua")
+dofile("collision_avoidance_utils.lua")
 
 -- Motor schemas assignment (Lab 4):
 -- 1) Attractive schema towards light.
@@ -50,28 +52,7 @@ function normalize_angle(angle)
     return angle
 end
 
--- Return the strongest light reading and its sensor id.
-function get_max_light()
-    local best = {id = 1, value = 0}
-    for i = 1, #robot.light do
-        if robot.light[i].value > best.value then
-            best.id = i
-            best.value = robot.light[i].value
-        end
-    end
-    return best
-end
 
--- Return the strongest proximity reading.
-function get_max_proximity()
-    local max_value = 0
-    for i = 1, #robot.proximity do
-        if robot.proximity[i].value > max_value then
-            max_value = robot.proximity[i].value
-        end
-    end
-    return max_value
-end
 
 -- Halt condition: all ground sensors are on the dark spot.
 function is_on_black_spot()
@@ -171,8 +152,8 @@ end
 function step()
     n_steps = n_steps + 1
 
-    local max_light = get_max_light()
-    local max_prox = get_max_proximity()
+    local max_light = getMaxLight()
+    local max_prox = getMaxProxValue()
 
     if first_reach_step == -1 and (is_on_black_spot() or max_light.value >= LIGHT_REACHED_THRESHOLD) then
         first_reach_step = n_steps
