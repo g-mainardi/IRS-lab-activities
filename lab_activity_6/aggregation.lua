@@ -1,22 +1,34 @@
-dofile("common_modules/collision_avoidance_utils.lua")
-dofile("common_modules/random_walk_utils.lua")
+dofile("collision_avoidance_utils.lua")
+dofile("random_walk_utils.lua")
 
 -- Aggregation parameters (initialized to the suggested values in the pdf)
-MAXRANGE = 30 -- cm
+MAXRANGE = 30 -- cm: The maximum range of the range-and-bearing sensor to detect neighbors
 MAX_VELOCITY = 10
 
-W = 0.1
-S = 0.01
-PSmax = 0.99
-PWmin = 0.005
-alpha = 0.1
-beta = 0.05
+W = 0.1       -- Spontaneous walking probability (base chance to leave a cluster)
+S = 0.01      -- Spontaneous stopping probability (base chance to stop while wandering)
+PSmax = 0.99  -- Maximum allowable stopping probability
+PWmin = 0.005 -- Minimum allowable walking probability
+alpha = 0.1   -- Positive feedback weight (increases stopping probability per stopped neighbor)
+beta = 0.05   -- Negative feedback weight (decreases walking probability per stopped neighbor)
 
 -- State variables
--- Possible states: "WANDERING", "STOPPED"
-state = "WANDERING"
+-- Possible states: 0 = STOPPED, 1 = WANDERING
+STATE_STOPPED = 0
+STATE_WANDERING = 1
+
+state = STATE_WANDERING
 n_steps = 0
 MOVE_STEPS = 15
+
+-- Modifiers applied when the robot is on a black spot (ground sensor detects dark):
+-- Ds: additional bonus added to the probability of stopping (p_s), i.e. increases
+--     the chance to transition from WANDERING -> STOPPED when on the spot.
+-- Dw: penalty applied to the probability of walking (p_w) by being subtracted,
+--     i.e. decreases the chance to transition from STOPPED -> WANDERING when on the spot.
+-- Both are unitless probability adjustments.  
+Ds = 0.05
+Dw = 0.02
 
 -- Helper function: Count stopped robots sensed nearby
 function CountRAB()
@@ -30,8 +42,17 @@ function CountRAB()
   return number_robot_sensed
 end
 
+function isOnBlackSpot()
+    for i = 1, 4 do
+        if robot.motor_ground[i].value >= 0.2 then
+            return false
+        end
+    end
+    return true
+end
+
 function init()
-    state = "WANDERING"
+    state = STATE_WANDERING
     n_steps = 0
     
     -- Set initial random velocity
@@ -48,17 +69,24 @@ function step()
     
     local N = CountRAB()
     
-    if state == "WANDERING" then
+    local d_s = 0
+    local d_w = 0
+    if isOnBlackSpot() then
+        d_s = Ds
+        d_w = Dw
+    end
+
+    if state == STATE_WANDERING then
         -- 1. SIGNAL presence as moving (0)
         robot.range_and_bearing.set_data(1, 0)
         robot.leds.set_all_colors("black")
         
         -- 2. Probability of stopping
-        local p_s = math.min(PSmax, S + alpha * N)
+        local p_s = math.min(PSmax, S + alpha * N + d_s)
         local t = robot.random.uniform()
         
         if t <= p_s then
-            state = "STOPPED"
+            state = STATE_STOPPED
             left_v = 0
             right_v = 0
         else
@@ -69,7 +97,7 @@ function step()
             end
         end
         
-    elseif state == "STOPPED" then
+    elseif state == STATE_STOPPED then
         -- 1. SIGNAL presence as stopped (1)
         robot.range_and_bearing.set_data(1, 1)
         robot.leds.set_all_colors("red")
@@ -79,11 +107,11 @@ function step()
         right_v = 0
         
         -- 2. Probability of walking
-        local p_w = math.max(PWmin, W - beta * N)
+        local p_w = math.max(PWmin, W - beta * N - d_w)
         local t = robot.random.uniform()
         
         if t <= p_w then
-            state = "WANDERING"
+            state = STATE_WANDERING
             randomWalk()
         end
     end
@@ -92,7 +120,7 @@ function step()
 end
 
 function reset()
-    state = "WANDERING"
+    state = STATE_WANDERING
     n_steps = 0
     randomWalk()
     robot.wheels.set_velocity(left_v, right_v)
@@ -101,5 +129,11 @@ function reset()
 end
 
 function destroy()
-    -- Clean up if needed
+    if state == STATE_STOPPED then
+        if robot.positioning then
+            log(string.format("[RESULT] Robot %s stopped at x: %.2f, y: %.2f", robot.id, robot.positioning.position.x, robot.positioning.position.y))
+        else
+            log(string.format("[RESULT] Robot %s stopped but no positioning sensor available.", robot.id))
+        end
+    end
 end
