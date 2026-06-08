@@ -25,7 +25,7 @@
         <footbot_motor_ground implementation="rot_z_only" noise_level="0.02" />
 				<positioning implementation="default" noise_level="0.02" />
       </sensors>
-    <params script="lab_activity_3/controller-subsumption.lua" />
+    <params script="controller-subsumption.lua" />
    </lua_controller>
 
     
@@ -36,7 +36,7 @@
   
   
   <arena size="6, 6, 1" center="0,0,0.5" positional_grid_size="6,6,1">
-    <floor id="f" source="image" path="./lab_activity_3/floor.png" />
+    <floor id="f" source="image" path="floor.png" />
     <box id="bn" size="0.1, 6, 0.2" movable="false">
       <body position="2.9, 0, 0" orientation="0,0,0" />
     </box>
@@ -107,4 +107,13 @@
   
   
 
- </argos-configuration>
+   <visualization>
+    <qt-opengl lua_editor="false">
+      <camera>
+        <placements>
+          <placement index="0" position="-2.5354,-0.0691902,3.85201" look_at="-2.09557,-0.0691902,2.95392" up="0.898084,-3.42744e-17,0.439824" lens_focal_length="20" />
+        </placements>
+      </camera>
+    </qt-opengl>
+  </visualization>
+</argos-configuration>

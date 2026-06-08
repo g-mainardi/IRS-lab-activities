@@ -2,10 +2,10 @@
 MOVE_STEPS = 15
 MAX_VELOCITY = 15
 
-dofile("common_modules/collision_avoidance_utils.lua")
-dofile("common_modules/photo_taxis_utils.lua")
-dofile("common_modules/random_walk_utils.lua")
-dofile("common_modules/velocities.lua")
+dofile("collision_avoidance_utils.lua")
+dofile("photo_taxis_utils.lua")
+dofile("random_walk_utils.lua")
+dofile("velocities.lua")
 
 PROXIMITY_THRESHOLD = 0.8
 COLLISION_THRESHOLD = 1
