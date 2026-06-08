@@ -22,7 +22,6 @@ Performance is evaluated by logging the "Reach Step" (the simulation tick when t
 
 1. Running multiple independent trials with different random seeds.
 2. Calculating the mean and standard deviation of the Reach Steps.
-3. Using statistical hypothesis testing (e.g., Student's t-test or the Mann-Whitney U test) to rigorously verify if performance differences between various weight tunings or architectures are statistically significant.
 
 ## 4. Food for Thought
 
@@ -34,4 +33,4 @@ Performance is evaluated by logging the "Reach Step" (the simulation tick when t
   - *Implementation Ease:* Subsumption is often easier to implement initially because discrete rules map well to human logic. MS requires vector math and difficult parameter tuning.
   - *Performance Assessment:* Subsumption is easier to debug and trace. MS requires extensive statistical tuning to validate.
   - *Extendibility:* MS is superior for composition; adding a new behavior simply means adding its vector to the final sum. Subsumption requires carefully inserting the new rule into the rigid priority chain.
-  - *Hybrid Architecture:* Yes, a hybrid approach is very powerful. A common paradigm uses Subsumption or finite state machines for high-level discrete decision making (e.g., switching between "Explore Mode" and "Docking Mode") and Motor Schemas for the low-level, continuous navigation within those states.
+  - *Hybrid Architecture:* Yes, a hybrid approach could be very powerful, using Subsumption for high-level discrete decision making (e.g., switching between "Explore Mode" and "Docking Mode") and Motor Schemas for the low-level, continuous navigation within those states.

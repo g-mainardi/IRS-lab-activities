@@ -18,7 +18,7 @@ To solve Exercise 2 and bias the aggregation toward a specific environmental fea
 * $P_s = \min(P_{smax}, S + \alpha N + D_s)$
 * $P_w = \max(P_{wmin}, W - \beta N - D_w)$
 
-Using the `motor_ground` sensors, if a robot detects it is over a black spot, $D_s$ increases its stopping probability significantly, and $D_w$ strictly reduces its probability of leaving. Consequently, clusters overwhelmingly form directly over the environmental feature. I created `test-aggregation_one_spot.argos` to validate this configuration.
+Using the `motor_ground` sensors, if a robot detects it is over a black spot, $D_s$ increases its stopping probability significantly, and $D_w$ strictly reduces its probability of leaving. I found that the ground sensor detection condition needed to be lenient (triggering if *any* of the 4 sensors detects the spot, rather than requiring all 4) so the robot is not "blind" to the spot. Furthermore, the spot modifiers needed to be strong enough ($D_s = 0.50$, $D_w = 0.10$) to effectively overpower the high base spontaneous walking probability ($W = 0.1$). With these adjustments, clusters overwhelmingly form directly over the environmental feature. I created `test-aggregation_one_spot.argos` to validate this configuration.
 
 ## 3. Collective Decision Making (Two Spots)
 
