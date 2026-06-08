@@ -1,64 +1,61 @@
-dofile("common.lua")
-dofile("collision_avoidance_utils.lua")
+local vector = require("vector")
 dofile("photo_taxis_utils.lua")
-local vector = dofile("vector.lua")
+dofile("collision_avoidance_utils.lua")
 
---[[
-Motor-schema controller:
-1) Build an attractive vector towards the light (phototaxis schema).
-2) Build a repulsive vector away from obstacles (avoidance schema).
-3) Add a small random wander vector to avoid deadlocks/local symmetries.
-4) Sum all schema vectors in polar form and convert the result into wheel speeds.
-]]
+-- Motor schemas assignment (Lab 4):
+-- 1) Attractive schema towards light.
+-- 2) Repulsive schema away from obstacles.
+-- 3) Small exploratory schema to avoid local minima.
+-- The final vector is converted into wheel speeds.
 
-MOVE_STEPS = 10
 MAX_VELOCITY = 15
+MOVE_STEPS = 12
 
-LIGHT_MIN_THRESHOLD = 0.02
+PROXIMITY_THRESHOLD = 0.8
+COLLISION_THRESHOLD = 1.0
+LIGHT_THRESHOLD = 0.02
 LIGHT_REACHED_THRESHOLD = 0.95
 GROUND_THRESHOLD = 0.2
-PROX_SCHEMA_MIN = 0.02
 
-K_LIGHT = 10.0
-K_OBSTACLE = 24.0
-K_WANDER = 0.30
-K_V = 0.80
-K_W = 2.20
-MIN_FORWARD_SPEED = 1.20
-MAX_ANGULAR_SPEED = 8.00
+K_LIGHT = 9.0
+K_OBSTACLE = 22.0
+K_WANDER = 0.25
+K_TRANSLATIONAL = 0.80
+K_ANGULAR = 2.20
+MAX_ANGULAR = 8.0
+MIN_FORWARD_SPEED = 1.0
 
 left_v = 0
 right_v = 0
-wheel_axis_length = 0
 n_steps = 0
+WHEEL_AXIS_LENGTH = 0
 
-last_wander = {length = K_WANDER, angle = 0.0}
+wander_vector = {length = K_WANDER, angle = 0.0}
 
--- Bound a scalar value in [min_v, max_v].
-function clamp(value, min_v, max_v)
-    if value < min_v then
-        return min_v
-    end
-    if value > max_v then
-        return max_v
+function clamp(value, min_value, max_value)
+    if value < min_value then
+        return min_value
+    elseif value > max_value then
+        return max_value
     end
     return value
 end
 
--- Wrap an angle to [-pi, pi] to keep turning directions coherent.
-function normalizeAngle(a)
+function normalize_angle(angle)
     local two_pi = 2 * math.pi
-    while a > math.pi do
-        a = a - two_pi
+    while angle > math.pi do
+        angle = angle - two_pi
     end
-    while a < -math.pi do
-        a = a + two_pi
+    while angle < -math.pi do
+        angle = angle + two_pi
     end
-    return a
+    return angle
 end
 
--- True when all ground sensors detect dark floor (black spot under the light).
-function isOnSpot()
+
+
+-- Halt condition: all ground sensors are on the dark spot.
+function is_on_black_spot()
     for i = 1, 4 do
         if robot.motor_ground[i].value >= GROUND_THRESHOLD then
             return false
@@ -67,128 +64,133 @@ function isOnSpot()
     return true
 end
 
--- Phototaxis schema: sum per-sensor attractive light vectors.
-function computePhototaxisVector()
-    local result = {length = 0.0, angle = 0.0}
+-- Attractive force generated from light sensor readings.
+function schema_phototaxis()
+    local v = {length = 0.0, angle = 0.0}
 
     for i = 1, #robot.light do
         local reading = robot.light[i]
-        if reading.value > LIGHT_MIN_THRESHOLD then
-            local vi = {
+        if reading.value > LIGHT_THRESHOLD then
+            local contribution = {
                 length = K_LIGHT * reading.value,
                 angle = reading.angle
             }
-            result = vector.vec2_polar_sum(result, vi)
+            v = vector.vec2_polar_sum(v, contribution)
         end
     end
 
-    return result
+    return v
 end
 
--- Obstacle-avoidance schema: sum repulsive vectors opposite to proximity angles.
-function computeObstacleVector()
-    local result = {length = 0.0, angle = 0.0}
+-- Repulsive force generated opposite to obstacles.
+function schema_obstacle_avoidance()
+    local v = {length = 0.0, angle = 0.0}
 
     for i = 1, #robot.proximity do
         local reading = robot.proximity[i]
-        if reading.value > PROX_SCHEMA_MIN then
-            local vi = {
+        if reading.value > 0.01 then
+            local contribution = {
                 length = K_OBSTACLE * reading.value * reading.value,
-                angle = normalizeAngle(reading.angle + math.pi)
+                angle = normalize_angle(reading.angle + math.pi)
             }
-            result = vector.vec2_polar_sum(result, vi)
+            v = vector.vec2_polar_sum(v, contribution)
         end
     end
 
-    return result
+    return v
 end
 
--- Keep a weak random exploratory direction for a few ticks.
-function updateWanderVector()
+-- Small random vector to break deadlocks and symmetries.
+function schema_wander()
     if n_steps % MOVE_STEPS == 0 then
-        last_wander = {
+        wander_vector = {
             length = K_WANDER,
             angle = robot.random.uniform(-math.pi, math.pi)
         }
     end
+    return wander_vector
 end
 
--- Convert schema vector (length, angle) to differential wheel speeds.
--- v = K_V * |V|, w = K_W * theta (clamped), then
--- vl = v - (L*w)/2, vr = v + (L*w)/2.
-function schemaToWheels(v_schema)
-    local heading = normalizeAngle(v_schema.angle)
-    local translational = K_V * v_schema.length
+-- Convert polar resultant vector to differential wheel speeds.
+function vector_to_wheels(resultant)
+    local heading = normalize_angle(resultant.angle)
+    local v = K_TRANSLATIONAL * resultant.length
 
-    -- Reduce forward speed when the target direction is largely lateral/backward,
-    -- but keep a positive drift so the robot does not spin indefinitely in place.
     if math.abs(heading) > math.pi / 2 then
-        translational = translational * 0.25
+        v = v * 0.25
     end
 
-    translational = clamp(math.max(translational, MIN_FORWARD_SPEED), 0, MAX_VELOCITY)
-    local angular = clamp(K_W * heading, -MAX_ANGULAR_SPEED, MAX_ANGULAR_SPEED)
+    v = clamp(math.max(v, MIN_FORWARD_SPEED), 0, MAX_VELOCITY)
+    local w = clamp(K_ANGULAR * heading, -MAX_ANGULAR, MAX_ANGULAR)
 
-    local vl = translational - (wheel_axis_length * angular) / 2
-    local vr = translational + (wheel_axis_length * angular) / 2
+    local vl = v - (WHEEL_AXIS_LENGTH * w) / 2
+    local vr = v + (WHEEL_AXIS_LENGTH * w) / 2
 
-    -- Keep wheel commands non-negative to promote arc turns and forward progress.
-    return clamp(vl, 0, MAX_VELOCITY),
-           clamp(vr, 0, MAX_VELOCITY)
+    return clamp(vl, 0, MAX_VELOCITY), clamp(vr, 0, MAX_VELOCITY)
 end
 
--- ARGoS lifecycle: initialize state and cache wheel axis length L.
+function set_status_leds(max_prox)
+    if max_prox >= COLLISION_THRESHOLD then
+        robot.leds.set_all_colors("red")
+    elseif max_prox >= PROXIMITY_THRESHOLD then
+        robot.leds.set_all_colors("orange")
+    else
+        robot.leds.set_all_colors("black")
+    end
+end
+
 function init()
-    wheel_axis_length = robot.wheels.axis_length
-    n_steps = 0
+    WHEEL_AXIS_LENGTH = robot.wheels.axis_length
     left_v = 0
     right_v = 0
+    n_steps = 0
+    first_reach_step = -1
+    collision_ticks = 0
     robot.leds.set_all_colors("black")
 end
 
--- ARGoS lifecycle: execute one control tick.
--- If target is reached, halt; otherwise compose schemas and actuate wheels.
 function step()
     n_steps = n_steps + 1
 
-    local max_prox = getMaxProxValue()
     local max_light = getMaxLight()
+    local max_prox = getMaxProxValue()
 
-    if isOnSpot() or max_light.value >= LIGHT_REACHED_THRESHOLD then
+    if first_reach_step == -1 and (is_on_black_spot() or max_light.value >= LIGHT_REACHED_THRESHOLD) then
+        first_reach_step = n_steps
+    end
+    if max_prox >= 0.99 then
+        collision_ticks = collision_ticks + 1
+    end
+
+    if is_on_black_spot() or max_light.value >= LIGHT_REACHED_THRESHOLD then
         left_v = 0
         right_v = 0
         robot.leds.set_all_colors("green")
     else
-        updateWanderVector()
+        local v_light = schema_phototaxis()
+        local v_obstacle = schema_obstacle_avoidance()
+        local v_wander = schema_wander()
 
-        local v_light = computePhototaxisVector()
-        local v_obstacle = computeObstacleVector()
         local v_total = vector.vec2_polar_sum(v_light, v_obstacle)
-        v_total = vector.vec2_polar_sum(v_total, last_wander)
+        v_total = vector.vec2_polar_sum(v_total, v_wander)
 
-        left_v, right_v = schemaToWheels(v_total)
-
-        if max_prox >= COLLISION_THRESHOLD then
-            robot.leds.set_all_colors("red")
-        elseif max_prox >= PROXIMITY_THRESHOLD then
-            robot.leds.set_all_colors("orange")
-        else
-            robot.leds.set_all_colors("black")
-        end
+        left_v, right_v = vector_to_wheels(v_total)
+        set_status_leds(max_prox)
     end
 
     robot.wheels.set_velocity(left_v, right_v)
 end
 
--- ARGoS lifecycle: restore deterministic controller state.
 function reset()
-    n_steps = 0
     left_v = 0
     right_v = 0
-    last_wander = {length = K_WANDER, angle = 0.0}
+    n_steps = 0
+    wander_vector = {length = K_WANDER, angle = 0.0}
     robot.leds.set_all_colors("black")
 end
 
--- ARGoS lifecycle: no cleanup required for this controller.
 function destroy()
+    local final_dist = math.sqrt((robot.positioning.position.x - 2.0)^2 + robot.positioning.position.y^2)
+    log(string.format("[PERF_METRIC] Reached: %s, ReachStep: %d, FinalDistance: %.4f, CollisionTicks: %d", 
+        tostring(first_reach_step ~= -1), first_reach_step, final_dist, collision_ticks))
 end
