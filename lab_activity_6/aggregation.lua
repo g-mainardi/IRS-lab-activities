@@ -27,8 +27,8 @@ MOVE_STEPS = 15
 -- Dw: penalty applied to the probability of walking (p_w) by being subtracted,
 --     i.e. decreases the chance to transition from STOPPED -> WANDERING when on the spot.
 -- Both are unitless probability adjustments.  
-Ds = 0.05
-Dw = 0.02
+Ds = 0.50
+Dw = 0.10
 
 -- Helper function: Count stopped robots sensed nearby
 function CountRAB()
@@ -43,12 +43,14 @@ function CountRAB()
 end
 
 function isOnBlackSpot()
+    local black_detected = false
     for i = 1, 4 do
-        if robot.motor_ground[i].value >= 0.2 then
-            return false
+        if robot.motor_ground[i].value < 0.5 then
+            black_detected = true
+            break
         end
     end
-    return true
+    return black_detected
 end
 
 function init()
