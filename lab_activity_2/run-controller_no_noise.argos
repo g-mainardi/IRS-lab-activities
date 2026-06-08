@@ -16,7 +16,7 @@
         <positioning implementation="default" noise_level="0.0" />
         <differential_steering implementation="default" noise_level="0.0"/>
       </sensors>
-      <params script="lab_activity_2/mycontroller.lua" />
+      <params script="mycontroller.lua" />
     </lua_controller>
   </controllers>
   <arena size="6, 6, 1" center="0,0,0.5" positional_grid_size="6,6,1">
