@@ -1,7 +1,7 @@
-dofile("common_modules/common.lua")
-dofile("common_modules/collision_avoidance_utils.lua")
-dofile("common_modules/photo_taxis_utils.lua")
-local vector = dofile("lab_activity_4/vector.lua")
+dofile("common.lua")
+dofile("collision_avoidance_utils.lua")
+dofile("photo_taxis_utils.lua")
+local vector = dofile("vector.lua")
 
 --[[
 Motor-schema controller:

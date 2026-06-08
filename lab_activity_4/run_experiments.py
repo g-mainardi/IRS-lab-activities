@@ -3,7 +3,7 @@ import subprocess
 import os
 import re
 
-base_argos = "lab_activity_4/test-ms.argos"
+base_argos = "test-ms.argos"
 tree = ET.parse(base_argos)
 root = tree.getroot()
 
@@ -28,12 +28,12 @@ def set_robots(num):
             entity.set("quantity", str(num))
 
 experiments = [
-    ("lab_activity_4/test_no_noise.argos", 0.0, 1),
-    ("lab_activity_4/test_noise.argos", 0.02, 1),
-    ("lab_activity_4/test_multi.argos", 0.02, 10)
+    ("test_no_noise.argos", 0.0, 1),
+    ("test_noise.argos", 0.02, 1),
+    ("test_multi.argos", 0.02, 10)
 ]
 
-with open("lab_activity_4/results.txt", "w") as f_out:
+with open("results.txt", "w") as f_out:
     for filename, noise, robots in experiments:
         set_noise(noise)
         set_robots(robots)

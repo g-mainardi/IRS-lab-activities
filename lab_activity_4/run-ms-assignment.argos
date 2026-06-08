@@ -27,7 +27,7 @@
         <differential_steering implementation="default" noise_level="0.0" />
         <positioning implementation="default" noise_level="0.0" />
       </sensors>
-      <params script="lab_activity_4/controller-ms-assignment.lua" />
+      <params script="controller-ms-assignment.lua" />
     </lua_controller>
   </controllers>
 
@@ -35,7 +35,7 @@
   <!-- * Arena configuration * -->
   <!-- *********************** -->
   <arena size="6, 6, 1" center="0,0,0.5" positional_grid_size="6,6,1">
-    <floor id="f" source="image" path="lab_activity_4/floor.png" />
+    <floor id="f" source="image" path="floor.png" />
 
     <box id="bn" size="0.1, 6, 0.2" movable="false">
       <body position="2.9, 0, 0" orientation="0,0,0" />
