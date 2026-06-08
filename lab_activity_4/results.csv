@@ -1,0 +1,16 @@
+Scenario,Robot_Index,Reached,ReachStep,FinalDistance,CollisionTicks
+no_noise,0,true,3470,0.3556,8
+noise,0,false,-1,5.0809,0
+noise,1,true,8914,0.3519,34
+multi,0,false,-1,4.8945,0
+multi,1,false,-1,5.1205,0
+multi,2,true,2858,0.3241,15141
+multi,3,true,1235,0.2565,15777
+multi,4,false,-1,0.4989,1942
+multi,5,true,3238,0.3864,16638
+multi,6,true,3980,0.4049,15327
+multi,7,true,2282,0.3233,15213
+multi,8,true,3827,0.3587,401
+multi,9,true,1725,0.3497,15472
+multi,10,true,2101,0.3356,16458
+multi,11,true,11047,0.3351,768
