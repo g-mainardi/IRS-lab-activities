@@ -14,19 +14,19 @@ REPO_ROOT = Path(__file__).resolve().parent
 LAB_CONFIGS = {
     "2": {
         "name": "Lab 2: Composite Behaviors",
-        "cwd": REPO_ROOT,
+        "cwd": REPO_ROOT / "lab_activity_2",
         "template": REPO_ROOT / "lab_activity_2/run-controller.argos",
         "default_length": 600,
     },
     "3": {
         "name": "Lab 3: Subsumption Architecture",
-        "cwd": REPO_ROOT,
+        "cwd": REPO_ROOT / "lab_activity_3",
         "template": REPO_ROOT / "lab_activity_3/test-subs.argos",
         "default_length": 600,
     },
     "4": {
         "name": "Lab 4: Motor Schemas",
-        "cwd": REPO_ROOT,
+        "cwd": REPO_ROOT / "lab_activity_4",
         "template": REPO_ROOT / "lab_activity_4/run-ms-assignment.argos",
         "default_length": 600,
     },
